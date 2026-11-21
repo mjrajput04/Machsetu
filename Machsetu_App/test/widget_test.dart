@@ -13,9 +13,12 @@ import 'package:machsetu_app/main.dart';
 
 void main() {
   // No stored session by default, so every test starts signed out.
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SessionStore.instance.signedIn.value = false;
+  });
 
-  testWidgets('splash animates the brand in, then moves on to login', (
+  testWidgets('splash animates the brand in, then opens the marketplace', (
     tester,
   ) async {
     await tester.pumpWidget(const MachSetuApp());
@@ -35,8 +38,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.byType(LoginScreen), findsOneWidget);
-    expect(find.text('Login'), findsWidgets);
+    // Browsing needs no account, so a first launch lands on Home.
+    expect(find.byType(MainShell), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
   });
 
   testWidgets('login validates its fields before submitting', (tester) async {
@@ -148,7 +152,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await SessionStore.instance.isLoggedIn(), isFalse);
-    expect(find.byType(LoginScreen), findsOneWidget);
+    // Signed out, the app carries on as a guest rather than locking up.
+    expect(find.byType(MainShell), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
   });
 
   testWidgets('auth links stay reachable at phone width', (tester) async {

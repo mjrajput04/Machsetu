@@ -19,6 +19,13 @@ class InquiryStore extends ChangeNotifier {
   List<Inquiry> get closed => _all.where((i) => !i.isOpen).toList();
   bool get isLive => _loadedOnce;
 
+  /// Forgets the list — called on sign-out so a guest never sees it.
+  void reset() {
+    _all = const [];
+    _loadedOnce = false;
+    notifyListeners();
+  }
+
   /// Fills the list without a round trip. Tests only.
   @visibleForTesting
   void seed(List<Inquiry> rows) {

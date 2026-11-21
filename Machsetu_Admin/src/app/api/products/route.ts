@@ -38,7 +38,9 @@ export async function GET(request: Request) {
   try {
     const col = await products();
     const docs = await col
-      .find(filter, { projection: { _id: 0 } })
+      // Seller contact details are only for signed-in buyers, through
+      // /api/products/[id]/seller.
+      .find(filter, { projection: { _id: 0, sellerInfo: 0, sellerCode: 0 } })
       .sort({ listedOn: -1, id: -1 })
       .limit(limit)
       .toArray();

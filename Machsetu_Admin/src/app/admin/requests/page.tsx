@@ -22,6 +22,7 @@ import {
 
 const TABS: Array<RequestStatus | "All"> = [
   "All",
+  "Payment Pending",
   "Awaiting Review",
   "Inspection Scheduled",
   "Approved",
@@ -164,6 +165,12 @@ export default function RequestsPage() {
                     <Badge tone={statusTone(r.status)} dot>
                       {r.status}
                     </Badge>
+                    {r.payment && r.payment.status !== "Not required" && (
+                      <p className="mt-1 text-xs whitespace-nowrap text-muted">
+                        Fee ₹{r.payment.amount.toLocaleString("en-IN")} ·{" "}
+                        {r.payment.status === "Paid" ? "paid" : "unpaid"}
+                      </p>
+                    )}
                   </Td>
                   <Td className="text-right font-bold whitespace-nowrap text-navy-800">
                     {rupees(r.askingPrice)}

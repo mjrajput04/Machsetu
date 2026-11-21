@@ -36,8 +36,8 @@ const SECTIONS = [
   },
   {
     id: "commercials",
-    label: "Fees & Taxes",
-    hint: "Percentages behind every quote",
+    label: "Payments",
+    hint: "Listing fee, Razorpay, GST",
     icon: "M12 3v18M8 7h6a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7",
   },
   {
@@ -102,6 +102,20 @@ interface Commercials {
   platformCommission: number;
 }
 
+interface ListingFee {
+  enabled: boolean;
+  amount: number;
+}
+
+/** As the API sends it: the secret itself never comes back. */
+interface Razorpay {
+  keyId: string;
+  /** Only filled while typing a new one. */
+  keySecret: string;
+  secretSaved?: boolean;
+  secretHint?: string;
+}
+
 interface ListingRules {
   requireInspection: boolean;
   requireOwnershipProof: boolean;
@@ -144,6 +158,9 @@ interface Settings {
   categories: Category[];
   heroSlides: HeroSlide[];
   commercials: Commercials;
+  listingFee: ListingFee;
+  razorpay: Razorpay;
+  paymentMode?: "test" | "razorpay";
   listingRules: ListingRules;
   escrow: Escrow;
   notifications: Record<string, boolean>;
@@ -161,10 +178,12 @@ const EMPTY: Settings = {
   heroSlides: [],
   commercials: {
     gstRate: 18,
-    brokerageRate: 1.5,
+    brokerageRate: 0,
     shippingRate: 0.5,
-    platformCommission: 2.5,
+    platformCommission: 0,
   },
+  listingFee: { enabled: true, amount: 999 },
+  razorpay: { keyId: "", keySecret: "" },
   listingRules: {
     requireInspection: true,
     requireOwnershipProof: true,
@@ -233,6 +252,16 @@ export default function SettingsPage() {
       ...EMPTY.commercials,
       ...saved.commercials,
       ...edits.commercials,
+    },
+    listingFee: {
+      ...EMPTY.listingFee,
+      ...saved.listingFee,
+      ...edits.listingFee,
+    },
+    razorpay: {
+      ...EMPTY.razorpay,
+      ...saved.razorpay,
+      ...edits.razorpay,
     },
     listingRules: {
       ...EMPTY.listingRules,
@@ -455,58 +484,15 @@ export default function SettingsPage() {
           )}
 
           {section === "commercials" && (
-            <Card>
-              <CardHeader
-                title="Fees and taxes"
-                subtitle="Percentages of the order value, used for every buyer quote"
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <NumberField
-                  label="GST rate (%)"
-                  value={current.commercials.gstRate}
-                  onChange={(v) =>
-                    patch({
-                      commercials: { ...current.commercials, gstRate: v },
-                    })
-                  }
-                />
-                <NumberField
-                  label="Brokerage fee (%)"
-                  value={current.commercials.brokerageRate}
-                  onChange={(v) =>
-                    patch({
-                      commercials: { ...current.commercials, brokerageRate: v },
-                    })
-                  }
-                />
-                <NumberField
-                  label="Estimated shipping (%)"
-                  value={current.commercials.shippingRate}
-                  onChange={(v) =>
-                    patch({
-                      commercials: { ...current.commercials, shippingRate: v },
-                    })
-                  }
-                />
-                <NumberField
-                  label="Platform commission (%)"
-                  value={current.commercials.platformCommission}
-                  onChange={(v) =>
-                    patch({
-                      commercials: {
-                        ...current.commercials,
-                        platformCommission: v,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="mt-4 rounded-lg border-l-4 border-accent-500 bg-canvas p-4 text-sm text-muted">
-                GST applies to goods plus shipping and brokerage, matching the
-                buyer app&apos;s cart and checkout totals.
-              </div>
-              <QuoteExample commercials={current.commercials} />
-            </Card>
+            <PaymentsCard
+              fee={current.listingFee}
+              razorpay={current.razorpay}
+              savedMode={saved.paymentMode ?? "test"}
+              commercials={current.commercials}
+              onFee={(listingFee) => patch({ listingFee })}
+              onRazorpay={(razorpay) => patch({ razorpay })}
+              onCommercials={(commercials) => patch({ commercials })}
+            />
           )}
 
           {section === "escrow" && (
@@ -1316,39 +1302,128 @@ function TeamCard() {
   );
 }
 
-/** Shows what the percentages come to on a sample order. */
-function QuoteExample({ commercials }: { commercials: Commercials }) {
-  const base = 5000000;
-  const shipping = (base * commercials.shippingRate) / 100;
-  const brokerage = (base * commercials.brokerageRate) / 100;
-  const gst = ((base + shipping + brokerage) * commercials.gstRate) / 100;
-  const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+/**
+ * Listing fee, how it is collected, and the GST / freight percentages the
+ * buyer's cart still uses. No brokerage or platform commission any more —
+ * the marketplace earns the listing fee instead.
+ */
+function PaymentsCard({
+  fee,
+  razorpay,
+  savedMode,
+  commercials,
+  onFee,
+  onRazorpay,
+  onCommercials,
+}: {
+  fee: ListingFee;
+  razorpay: Razorpay;
+  savedMode: "test" | "razorpay";
+  commercials: Commercials;
+  onFee: (next: ListingFee) => void;
+  onRazorpay: (next: Razorpay) => void;
+  onCommercials: (next: Commercials) => void;
+}) {
+  const live = savedMode === "razorpay";
 
   return (
-    <dl className="mt-4 divide-y divide-line/70 rounded-lg border border-line px-4">
-      <div className="flex justify-between py-2 text-sm">
-        <dt className="text-muted">Machine at {money(base)}</dt>
-        <dd className="font-semibold text-navy-800">{money(base)}</dd>
-      </div>
-      <div className="flex justify-between py-2 text-sm">
-        <dt className="text-muted">Shipping</dt>
-        <dd className="font-semibold text-navy-800">{money(shipping)}</dd>
-      </div>
-      <div className="flex justify-between py-2 text-sm">
-        <dt className="text-muted">Brokerage</dt>
-        <dd className="font-semibold text-navy-800">{money(brokerage)}</dd>
-      </div>
-      <div className="flex justify-between py-2 text-sm">
-        <dt className="text-muted">GST</dt>
-        <dd className="font-semibold text-navy-800">{money(gst)}</dd>
-      </div>
-      <div className="flex justify-between py-2.5 text-sm">
-        <dt className="font-bold text-navy-800">Buyer pays</dt>
-        <dd className="font-extrabold text-accent-600">
-          {money(base + shipping + brokerage + gst)}
-        </dd>
-      </div>
-    </dl>
+    <div className="space-y-5">
+      <Card>
+        <CardHeader
+          title="Listing fee"
+          subtitle="What a seller pays for each machine before the desk reviews it"
+        />
+        <Toggle
+          label="Charge a listing fee"
+          hint="Off: machines go straight to the review queue, free."
+          on={fee.enabled}
+          onChange={(enabled) => onFee({ ...fee, enabled })}
+        />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <NumberField
+            label="Fee per machine (₹)"
+            value={fee.amount}
+            onChange={(amount) => onFee({ ...fee, amount: Math.round(amount) })}
+          />
+        </div>
+        <p className="mt-3 text-xs text-muted">
+          A new fee applies to machines submitted after you save. Machines
+          already submitted keep the fee they were shown.
+        </p>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Razorpay"
+          subtitle="Collects the listing fee. Leave empty to keep test payments."
+          action={
+            <Badge tone={live ? "success" : "warning"} dot>
+              {live ? "Razorpay live" : "Test payments"}
+            </Badge>
+          }
+        />
+        {!live && (
+          <div className="mb-4 rounded-lg border-l-4 border-amber-400 bg-amber-50 p-4 text-sm text-amber-800">
+            No Razorpay keys yet, so the app shows a <b>test payment</b>: the
+            seller taps Pay and it succeeds without any money collected. Add
+            your keys below to start charging for real.
+          </div>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Key ID"
+            value={razorpay.keyId}
+            onChange={(keyId) => onRazorpay({ ...razorpay, keyId: keyId.trim() })}
+          />
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-navy-800">
+              Key Secret
+            </span>
+            <input
+              type="password"
+              autoComplete="off"
+              value={razorpay.keySecret}
+              placeholder={
+                razorpay.secretSaved
+                  ? `Saved (${razorpay.secretHint}) — type to replace`
+                  : "Paste the Key Secret"
+              }
+              onChange={(e) =>
+                onRazorpay({ ...razorpay, keySecret: e.target.value.trim() })
+              }
+              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none placeholder:text-faint focus:border-navy-600"
+            />
+          </label>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          Razorpay Dashboard → Account &amp; Settings → API Keys. Keys are
+          checked with Razorpay when you save. Use <code>rzp_test_</code> keys
+          to try it first, then <code>rzp_live_</code> keys. Clear the Key ID
+          and save to go back to test payments.
+        </p>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Order taxes"
+          subtitle="Added to a buyer's cart and checkout"
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField
+            label="GST rate (%)"
+            value={commercials.gstRate}
+            onChange={(gstRate) => onCommercials({ ...commercials, gstRate })}
+          />
+          <NumberField
+            label="Estimated freight (%)"
+            value={commercials.shippingRate}
+            onChange={(shippingRate) =>
+              onCommercials({ ...commercials, shippingRate })
+            }
+          />
+        </div>
+      </Card>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../routes/app_routes.dart';
+import '../services/auth_gate.dart';
 import '../theme/app_colors.dart';
 import 'brand_logo.dart';
 
@@ -51,7 +52,10 @@ class MachSetuAppBar extends StatelessWidget implements PreferredSizeWidget {
           // without each one wiring it up.
           onPressed:
               onNotifications ??
-              () => Navigator.of(context).pushNamed(AppRoutes.notifications),
+              () => AuthGate.run(
+                context,
+                () => Navigator.of(context).pushNamed(AppRoutes.notifications),
+              ),
           icon: const Badge(
             backgroundColor: AppColors.accent,
             smallSize: 8,

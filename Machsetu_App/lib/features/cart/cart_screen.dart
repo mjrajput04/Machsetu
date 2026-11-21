@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/routes/app_routes.dart';
+import '../../core/services/auth_gate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/currency.dart';
 import '../../core/widgets/app_image.dart';
@@ -53,8 +54,11 @@ class CartScreen extends StatelessWidget {
                 const _DeliveryPath(),
                 const SizedBox(height: 16),
                 _OrderSummary(
-                  onCheckout: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.checkout),
+                  // Buying needs an account; filling a cart does not.
+                  onCheckout: () => AuthGate.run(
+                    context,
+                    () => Navigator.of(context).pushNamed(AppRoutes.checkout),
+                  ),
                   onExport: () => _exportQuote(context, cart),
                 ),
                 const SizedBox(height: 16),
@@ -510,10 +514,6 @@ class _OrderSummary extends StatelessWidget {
                   value: Rupees.format(cart.shipping),
                 ),
                 _SummaryRow(
-                  label: 'Brokerage Fees',
-                  value: Rupees.format(cart.brokerage),
-                ),
-                _SummaryRow(
                   label: 'GST (${cart.gstLabel})',
                   value: Rupees.format(cart.gst),
                   info: true,
@@ -816,7 +816,7 @@ Future<void> _exportQuote(BuildContext context, CartStore cart) async {
       '- ${item.product.title} x${item.quantity}  ${item.product.price}',
     '',
     'Subtotal: ${Rupees.format(cart.subtotal)}',
-    'Freight & brokerage: ${Rupees.format(cart.freight)}',
+    'Freight: ${Rupees.format(cart.freight)}',
     'GST (${cart.gstLabel}): ${Rupees.format(cart.gst)}',
     'Total: ${Rupees.format(cart.total)}',
   ];

@@ -22,6 +22,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
 
   static const List<(String, ListingState?)> _filters = [
     ('All Listings', null),
+    ('Payment Due', ListingState.paymentPending),
     ('Live', ListingState.live),
     ('Pending Review', ListingState.pendingReview),
     ('Sold', ListingState.sold),
@@ -144,6 +145,9 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                     onOpen: () => Navigator.of(
                       context,
                     ).pushNamed(AppRoutes.listingDetails, arguments: listing),
+                    onPay: () => Navigator.of(
+                      context,
+                    ).pushNamed(AppRoutes.listingPayment, arguments: listing),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -163,10 +167,17 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
 }
 
 class _ListingCard extends StatelessWidget {
-  const _ListingCard({required this.listing, required this.onOpen});
+  const _ListingCard({
+    required this.listing,
+    required this.onOpen,
+    required this.onPay,
+  });
 
   final SellListing listing;
   final VoidCallback onOpen;
+
+  /// Opens the listing-fee step for a machine that hasn't been paid for.
+  final VoidCallback onPay;
 
   @override
   Widget build(BuildContext context) {
@@ -328,7 +339,26 @@ class _ListingCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    if (pending)
+                    if (listing.awaitingPayment)
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.accent,
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: onPay,
+                        child: const Text(
+                          'Pay Listing Fee',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    else if (pending)
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.navy,

@@ -26,6 +26,15 @@ class NotificationStore extends ChangeNotifier {
   int get unread => _unread;
   bool get isLive => _loadedOnce;
 
+  /// Forgets the feed — called on sign-out so a guest never sees it.
+  void reset() {
+    _today = const [];
+    _earlier = const [];
+    _unread = 0;
+    _loadedOnce = false;
+    notifyListeners();
+  }
+
   /// Fills the feed without a round trip. Tests only.
   @visibleForTesting
   void seed({

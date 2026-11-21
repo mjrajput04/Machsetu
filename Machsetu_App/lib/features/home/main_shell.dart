@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/routes/app_routes.dart';
+import '../../core/services/auth_gate.dart';
 import '../../core/services/catalogue_service.dart';
 import '../../core/services/session_store.dart';
 import '../../core/services/settings_service.dart';
@@ -16,6 +17,8 @@ import '../profile/profile_screen.dart';
 import '../search/search_screen.dart';
 import 'home_screen.dart';
 import '../profile/data/address_store.dart';
+import '../profile/data/inquiry_store.dart';
+import '../sell/data/sell_store.dart';
 
 /// Bottom-navigation container that hosts the marketplace tabs.
 class MainShell extends StatefulWidget {
@@ -106,16 +109,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     SystemNavigator.pop();
   }
 
-  /// Drops the stored session so the next launch starts at login again.
+  /// Drops the session and carries on as a guest on Home.
   Future<void> _logout() async {
     await SessionStore.instance.clear();
-    // Saved addresses are per-account, so they must not survive into the
-    // next sign-in on this device.
+    // Everything tied to the account goes, so the next person on this phone
+    // — signed in or not — never sees it.
     AddressStore.instance.reset();
+    OrderStore.instance.clear();
+    InquiryStore.instance.reset();
+    NotificationStore.instance.reset();
+    SellStore.instance.clear();
     if (!mounted) return;
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+    _select(ShellTabs.home);
   }
 
   @override
@@ -146,8 +151,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               heroTag: 'home-list-machine-fab',
               backgroundColor: AppColors.accent,
               foregroundColor: Colors.white,
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(AppRoutes.sellMachine),
+              // Listing a machine needs an account; browsing does not.
+              onPressed: () => AuthGate.run(
+                context,
+                () => Navigator.of(context).pushNamed(AppRoutes.sellMachine),
+              ),
               tooltip: 'Sell your machine',
               child: const Icon(Icons.add),
             )

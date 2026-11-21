@@ -2,6 +2,11 @@ import { ensureIndexes, nextId, products, sellRequests } from "@/server/db";
 import { fail, ok, readToken } from "@/server/auth";
 import { withProductDefaults } from "@/server/shape";
 import { notify } from "@/server/notify";
+import {
+  listingPaymentState,
+  markListingPaid,
+  type ListingPayment,
+} from "@/server/payments";
 
 function requireAdmin(request: Request) {
   const token = readToken(request.headers.get("authorization"));
@@ -18,6 +23,16 @@ export async function GET(request: Request, ctx: Ctx) {
   const col = await sellRequests();
   const found = await col.findOne({ id }, { projection: { _id: 0 } });
   if (!found) return fail("Request not found", 404);
+
+  // A Razorpay payment made since the last look is picked up here, so the
+  // desk never sits on a machine that has in fact been paid for.
+  const payment = found.payment as ListingPayment | undefined;
+  if (payment?.status === "Pending" && payment.linkId) {
+    const state = await listingPaymentState(found);
+    if (state.status === "Paid") {
+      return ok({ request: await col.findOne({ id }, { projection: { _id: 0 } }) });
+    }
+  }
   return ok({ request: found });
 }
 
@@ -42,8 +57,24 @@ export async function PUT(request: Request, ctx: Ctx) {
 
   const action = String(body.action ?? "");
   const now = new Date();
+  const payment = found.payment as ListingPayment | undefined;
+  const unpaid = payment?.status === "Pending";
+
+  if (action === "markPaid") {
+    if (!unpaid) return fail("This listing has no fee waiting to be paid");
+    const note = String(body.note ?? "").trim();
+    await markListingPaid(id, "manual", note || "Marked paid by the desk");
+    const updated = await col.findOne({ id }, { projection: { _id: 0 } });
+    return ok({ request: updated });
+  }
 
   if (action === "approve") {
+    if (unpaid) {
+      return fail(
+        "The seller hasn't paid the listing fee yet. Mark it paid if it was settled another way.",
+        409,
+      );
+    }
     const productCol = await products();
     const productId = await nextId("products", "MS-", 1000);
 
@@ -65,6 +96,8 @@ export async function PUT(request: Request, ctx: Ctx) {
         views: 0,
         inquiries: 0,
         seller: found.seller,
+        // Lets the seller's account fill any contact detail the form left out.
+        sellerCode: found.userCode ?? null,
         listedOn: now.toISOString().slice(0, 10),
         badge: "VERIFIED",
         priceNote: "EXCL. SHIPPING",
@@ -116,6 +149,10 @@ export async function PUT(request: Request, ctx: Ctx) {
     schedule: "Inspection Scheduled",
     reopen: "Awaiting Review",
   };
+
+  // Re-opening an unpaid submission puts it back in front of the seller,
+  // not in the desk's queue.
+  if (action === "reopen" && unpaid) statusByAction.reopen = "Payment Pending";
 
   const patch: Record<string, unknown> = { updatedAt: now };
   if (statusByAction[action]) patch.status = statusByAction[action];

@@ -1,3 +1,4 @@
+import { paymentMode } from "@/server/payments";
 import { marketplaceSettings } from "@/server/db";
 import { ok } from "@/server/auth";
 
@@ -16,7 +17,15 @@ export async function GET() {
     heroSlides: doc.heroSlides,
     // Older app builds read a single hero object.
     hero: doc.heroSlides[0],
-    commercials: doc.commercials,
+    // No brokerage or platform commission any more — the marketplace earns
+    // the listing fee — so older app builds stop adding them to the cart.
+    commercials: {
+      ...doc.commercials,
+      brokerageRate: 0,
+      platformCommission: 0,
+    },
+    listingFee: doc.listingFee,
+    paymentMode: paymentMode(doc),
     support: doc.support,
     sellOptions: doc.sellOptions,
     listingRules: {

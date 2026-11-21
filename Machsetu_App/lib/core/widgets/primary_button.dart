@@ -38,7 +38,15 @@ class PrimaryButton extends StatelessWidget {
           : Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(label),
+                // Shrinks rather than overflowing on a narrow phone or with a
+                // large system font.
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 if (icon != null) ...[
                   const SizedBox(width: 10),
                   Icon(icon, size: 18),

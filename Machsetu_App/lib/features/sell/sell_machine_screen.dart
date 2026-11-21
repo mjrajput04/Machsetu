@@ -415,13 +415,27 @@ class _SellMachineScreenState extends State<SellMachineScreen> {
     }
     setState(() => _submitting = true);
 
-    final listing = await SellStore.instance.submit(_draft);
+    final SellListing listing;
+    try {
+      listing = await SellStore.instance.submit(_draft);
+    } on SellSubmitException catch (error) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
     if (!mounted) return;
     setState(() => _submitting = false);
 
-    await Navigator.of(
-      context,
-    ).pushReplacementNamed(AppRoutes.submissionStatus, arguments: listing);
+    // A listing fee comes first; the desk only reviews paid listings.
+    await Navigator.of(context).pushReplacementNamed(
+      listing.awaitingPayment
+          ? AppRoutes.listingPayment
+          : AppRoutes.submissionStatus,
+      arguments: listing,
+    );
   }
 
   void _saveDraft() {

@@ -16,6 +16,7 @@ import '../../features/profile/new_inquiry_screen.dart';
 import '../../features/profile/security_screen.dart';
 import '../../features/sell/data/sell_store.dart';
 import '../../features/sell/listing_details_screen.dart';
+import '../../features/sell/listing_payment_screen.dart';
 import '../../features/sell/my_listings_screen.dart';
 import '../../features/sell/sell_machine_screen.dart';
 import '../../features/sell/submission_status_screen.dart';
@@ -55,6 +56,7 @@ class AppRoutes {
   static const String submissionStatus = '/submission-status';
   static const String myListings = '/my-listings';
   static const String listingDetails = '/listing-details';
+  static const String listingPayment = '/listing-payment';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -111,6 +113,11 @@ class AppRoutes {
       case submissionStatus:
         return _fade(
           SubmissionStatusScreen(listing: settings.arguments as SellListing),
+          settings,
+        );
+      case listingPayment:
+        return _slide(
+          ListingPaymentScreen(listing: settings.arguments as SellListing),
           settings,
         );
       case listingDetails:

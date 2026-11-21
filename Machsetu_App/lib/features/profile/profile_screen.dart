@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/services/session_store.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/services/auth_gate.dart';
 import '../../core/widgets/app_image.dart';
+import '../../core/widgets/guest_prompt.dart';
 import '../../core/widgets/machsetu_app_bar.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -22,10 +24,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    SessionStore.instance.signedIn.addListener(_load);
     _load();
   }
 
+  @override
+  void dispose() {
+    SessionStore.instance.signedIn.removeListener(_load);
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    if (!SessionStore.instance.signedIn.value) {
+      if (mounted) setState(() => _user = null);
+      return;
+    }
     // Pulled fresh so anything the sourcing desk changed shows up here too.
     final user = await SessionStore.instance.user(refresh: true);
     if (!mounted) return;
@@ -109,8 +122,72 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await widget.onLogout();
   }
 
+  /// What a guest sees: a way to sign in, plus the pages that need none.
+  Widget _guest(BuildContext context) {
+    return Scaffold(
+      appBar: MachSetuAppBar(),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+        children: [
+          const GuestPrompt(
+            icon: Icons.person_outline,
+            title: 'Welcome to MachSetu',
+            message:
+                'Sign in to sell a machine, buy, contact sellers and track '
+                'your orders. Browsing is open to everyone.',
+          ),
+          const SizedBox(height: 26),
+          const _SectionHeading('More'),
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _SettingRow(
+                  icon: Icons.sell_outlined,
+                  title: 'Sell Your Machine',
+                  detail: 'Sign in to list a machine for sale',
+                  highlight: true,
+                  onTap: () => AuthGate.run(
+                    context,
+                    () => Navigator.of(context).pushNamed(AppRoutes.myListings),
+                  ),
+                ),
+                _SettingRow(
+                  icon: Icons.help_outline,
+                  title: 'Help & Support',
+                  detail:
+                      'Knowledge base, technical support tickets, and '
+                      'live chat',
+                  onTap: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.helpSupport),
+                ),
+                _SettingRow(
+                  icon: Icons.gavel_outlined,
+                  title: 'Terms & Conditions',
+                  detail:
+                      'Terms of trade, privacy policy and escrow '
+                      'agreement',
+                  isLast: true,
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.terms),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!SessionStore.instance.signedIn.value) return _guest(context);
+
     final name = (_user?.name.isNotEmpty ?? false)
         ? _user!.name
         : 'MachSetu User';

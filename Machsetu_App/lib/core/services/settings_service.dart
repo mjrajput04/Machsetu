@@ -37,9 +37,10 @@ class Commercials {
 
   static const Commercials fallback = Commercials(
     gstRate: 18,
-    brokerageRate: 1.5,
+    // The marketplace earns a listing fee from sellers, not a cut of orders.
+    brokerageRate: 0,
     shippingRate: 0.5,
-    platformCommission: 2.5,
+    platformCommission: 0,
   );
 }
 
@@ -118,6 +119,8 @@ class SettingsService extends ChangeNotifier {
   // than advertising claims nobody published.
   List<HeroContent> _heroSlides = const [];
   Commercials _commercials = Commercials.fallback;
+  int _listingFee = 0;
+  bool _testPayments = true;
   SupportContent _support = SupportContent.fallback;
   SellOptionLists _sellOptions = SellOptionLists.empty;
   bool _loading = false;
@@ -140,6 +143,13 @@ class SettingsService extends ChangeNotifier {
   /// First slide, for anything that only needs one.
   HeroContent get hero => _heroSlides.first;
   Commercials get commercials => _commercials;
+
+  /// What a seller pays per machine, in rupees; 0 when there is no fee.
+  int get listingFee => _listingFee;
+
+  /// True until the desk connects Razorpay: "Pay" then succeeds without
+  /// charging anything.
+  bool get testPayments => _testPayments;
 
   /// FAQs, contact details and the Terms text.
   SupportContent get support => _support;
@@ -214,6 +224,15 @@ class SettingsService extends ChangeNotifier {
           ),
         );
       }
+      final fee = result.data['listingFee'];
+      if (fee is Map<String, dynamic>) {
+        final amount = fee['amount'];
+        _listingFee = fee['enabled'] == true && amount is num
+            ? amount.round()
+            : 0;
+      }
+      _testPayments = result.data['paymentMode'] != 'razorpay';
+
       final support = result.data['support'];
       if (support is Map<String, dynamic>) {
         final faqs = support['faqs'];

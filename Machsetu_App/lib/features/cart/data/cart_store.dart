@@ -47,19 +47,16 @@ class CartStore extends ChangeNotifier {
   double get shipping =>
       _items.isEmpty ? 0 : subtotal * _rates.shippingRate / 100;
 
-  double get brokerage =>
-      _items.isEmpty ? 0 : subtotal * _rates.brokerageRate / 100;
-
-  /// Shipping and brokerage combined — checkout shows them as one line, so
-  /// this keeps its total identical to the cart's.
-  double get freight => shipping + brokerage;
+  /// Checkout's freight line — the same figure as the cart's shipping. There
+  /// is no brokerage any more: the marketplace earns a listing fee instead.
+  double get freight => shipping;
 
   /// GST as a fraction, e.g. 0.18. Drives the "GST (18%)" labels too.
   double get gstRate => _rates.gstRate / 100;
 
-  /// GST applies to the goods plus the service charges, matching the quote
-  /// sheet buyers receive.
-  double get gst => (subtotal + shipping + brokerage) * gstRate;
+  /// GST applies to the goods plus freight, matching the quote sheet buyers
+  /// receive.
+  double get gst => (subtotal + shipping) * gstRate;
 
   /// Rate as it appears in a label, without a trailing ".0".
   String get gstLabel {
@@ -70,7 +67,7 @@ class CartStore extends ChangeNotifier {
     return '$text%';
   }
 
-  double get total => subtotal + shipping + brokerage + gst;
+  double get total => subtotal + shipping + gst;
 
   /// Stable per-basket reference shown on the summary card.
   String get transactionId {

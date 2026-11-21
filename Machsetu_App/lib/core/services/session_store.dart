@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
@@ -17,9 +18,15 @@ class SessionStore {
   static const String _keyToken = 'machsetu.token';
   static const String _keyUser = 'machsetu.user';
 
+  /// Whether someone is signed in, for screens that look different to a
+  /// guest (Profile, Orders). Kept in step by [saveSession] and [clear].
+  final ValueNotifier<bool> signedIn = ValueNotifier<bool>(false);
+
   Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
-    return (prefs.getString(_keyToken) ?? '').isNotEmpty;
+    final value = (prefs.getString(_keyToken) ?? '').isNotEmpty;
+    signedIn.value = value;
+    return value;
   }
 
   Future<String?> token() async {
@@ -36,6 +43,7 @@ class SessionStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyToken, token);
     await prefs.setString(_keyUser, jsonEncode(user));
+    signedIn.value = true;
   }
 
   /// Cached profile. Pass `refresh: true` to pull the latest from the API.
@@ -133,6 +141,7 @@ class SessionStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyToken);
     await prefs.remove(_keyUser);
+    signedIn.value = false;
   }
 }
 

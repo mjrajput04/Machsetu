@@ -6,6 +6,7 @@ import {
   type SettingsDoc,
 } from "@/server/db";
 import { fail, ok, readToken } from "@/server/auth";
+import { paymentMode, verifyRazorpayKeys } from "@/server/payments";
 
 function requireAdmin(request: Request) {
   const token = readToken(request.headers.get("authorization"));
@@ -39,9 +40,27 @@ async function renameCategory(from: string, to: string): Promise<number> {
   return moved;
 }
 
+/**
+ * The settings as the console sees them. The Razorpay secret is never sent
+ * back — only whether one is saved and its last four characters.
+ */
+function forConsole(doc: SettingsDoc) {
+  const secret = doc.razorpay?.keySecret ?? "";
+  return {
+    ...doc,
+    razorpay: {
+      keyId: doc.razorpay?.keyId ?? "",
+      keySecret: "",
+      secretSaved: secret !== "",
+      secretHint: secret ? `••••${secret.slice(-4)}` : "",
+    },
+    paymentMode: paymentMode(doc),
+  };
+}
+
 export async function GET(request: Request) {
   if (!requireAdmin(request)) return fail("Not authorised", 401);
-  return ok({ settings: await marketplaceSettings() });
+  return ok({ settings: forConsole(await marketplaceSettings()) });
 }
 
 /**
@@ -107,7 +126,7 @@ export async function PUT(request: Request) {
   }
 
   if (body.commercials) {
-    const rate = (key: keyof SettingsDoc["commercials"]) => {
+    const rate = (key: "gstRate" | "shippingRate") => {
       const value = Number(body.commercials[key]);
       if (!Number.isFinite(value) || value < 0 || value > 100) {
         return current.commercials[key];
@@ -116,10 +135,38 @@ export async function PUT(request: Request) {
     };
     patch.commercials = {
       gstRate: rate("gstRate"),
-      brokerageRate: rate("brokerageRate"),
       shippingRate: rate("shippingRate"),
-      platformCommission: rate("platformCommission"),
+      // The marketplace earns the listing fee now, not a cut of each order.
+      brokerageRate: 0,
+      platformCommission: 0,
     };
+  }
+
+  if (body.listingFee) {
+    const amount = Math.round(Number(body.listingFee.amount));
+    if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000) {
+      return fail("Enter a listing fee between ₹0 and ₹10,00,000");
+    }
+    patch.listingFee = { enabled: body.listingFee.enabled !== false, amount };
+  }
+
+  if (body.razorpay) {
+    const keyId = String(body.razorpay.keyId ?? "").trim();
+    // An empty secret means "keep the saved one" — the form never shows it.
+    const typed = String(body.razorpay.keySecret ?? "").trim();
+    const keySecret = typed || current.razorpay?.keySecret || "";
+
+    const changed =
+      keyId !== (current.razorpay?.keyId ?? "") || typed !== "";
+    if (changed && keyId && keySecret) {
+      if (!/^rzp_(test|live)_\w+$/.test(keyId)) {
+        return fail("The Key ID should start with rzp_test_ or rzp_live_");
+      }
+      const problem = await verifyRazorpayKeys(keyId, keySecret);
+      if (problem) return fail(problem);
+    }
+    // Clearing the Key ID switches back to test payments.
+    patch.razorpay = { keyId, keySecret: keyId ? keySecret : "" };
   }
 
   if (body.listingRules) {
@@ -166,5 +213,5 @@ export async function PUT(request: Request) {
 
   const col = await settings();
   await col.updateOne({ _id: "marketplace" }, { $set: patch });
-  return ok({ settings: await marketplaceSettings(), renamed });
+  return ok({ settings: forConsole(await marketplaceSettings()), renamed });
 }

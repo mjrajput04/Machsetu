@@ -130,6 +130,7 @@ export function statusTone(status: string): Tone {
     case "Lost":
     case "Expired":
       return "danger";
+    case "Payment Pending":
     case "Under Offer":
     case "Negotiating":
     case "Under Review":

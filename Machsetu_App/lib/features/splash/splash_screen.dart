@@ -101,17 +101,16 @@ class _SplashScreenState extends State<SplashScreen>
     await _intro.forward();
     if (!mounted) return;
 
-    // Returning users skip straight to the marketplace.
-    final loggedIn = await SessionStore.instance.isLoggedIn();
+    // Everyone lands on the marketplace — browsing needs no account. Reading
+    // the session here primes `signedIn` for the screens that care.
+    await SessionStore.instance.isLoggedIn();
     if (!mounted) return;
 
     // Deliberately not awaited: the content lifts away while the next route
     // fades in over the same gradient, so the two motions overlap instead of
     // leaving a gap between them.
     _exit.forward();
-    Navigator.of(
-      context,
-    ).pushReplacementNamed(loggedIn ? AppRoutes.home : AppRoutes.login);
+    Navigator.of(context).pushReplacementNamed(AppRoutes.home);
   }
 
   @override

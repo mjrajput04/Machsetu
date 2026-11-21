@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { api, useApi } from "@/lib/api";
-import type { SellRequest } from "@/lib/types";
+import type { ListingPayment, SellRequest } from "@/lib/types";
 import { rupees, shortDate } from "@/lib/format";
 import {
   Badge,
@@ -78,7 +78,9 @@ export default function RequestDetailPage({
     );
   }
 
+  const unpaid = request.payment?.status === "Pending";
   const open =
+    unpaid ||
     request.status === "Awaiting Review" ||
     request.status === "Inspection Scheduled";
 
@@ -92,9 +94,23 @@ export default function RequestDetailPage({
         actions={
           open ? (
             <>
-              <Button disabled={busy} onClick={() => act("approve")}>
-                Approve &amp; publish
-              </Button>
+              {unpaid ? (
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    ask(
+                      "markPaid",
+                      "The seller hasn't paid online. How was the fee settled? (e.g. UPI ref, cash)",
+                    )
+                  }
+                >
+                  Mark fee as paid
+                </Button>
+              ) : (
+                <Button disabled={busy} onClick={() => act("approve")}>
+                  Approve &amp; publish
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 disabled={busy}
@@ -159,6 +175,10 @@ export default function RequestDetailPage({
               </div>
             </div>
           </Card>
+
+          {request.payment && request.payment.status !== "Not required" && (
+            <PaymentCard payment={request.payment} />
+          )}
 
           <DetailsCard
             details={request.details}
@@ -254,5 +274,71 @@ export default function RequestDetailPage({
         </div>
       </div>
     </>
+  );
+}
+
+/** The listing fee: how much, whether it is in, and how it was paid. */
+function PaymentCard({ payment }: { payment: ListingPayment }) {
+  const paid = payment.status === "Paid";
+  const how =
+    payment.method === "razorpay"
+      ? "Razorpay"
+      : payment.method === "manual"
+        ? "Marked paid by the desk"
+        : payment.method === "test"
+          ? "Test payment (no money collected)"
+          : payment.mode === "razorpay"
+            ? "Waiting for Razorpay"
+            : "Waiting for the seller";
+
+  return (
+    <Card>
+      <CardHeader
+        title="Listing fee"
+        subtitle={
+          paid
+            ? "Paid — ready for review"
+            : "The seller has to pay before this can be approved"
+        }
+        action={
+          <Badge tone={paid ? "success" : "warning"} dot>
+            {paid ? "Paid" : "Unpaid"}
+          </Badge>
+        }
+      />
+      <dl className="grid gap-3 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-xs text-muted">Amount</dt>
+          <dd className="font-bold text-navy-800">
+            ₹{payment.amount.toLocaleString("en-IN")}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Method</dt>
+          <dd className="font-semibold text-ink">{how}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">
+            {paid ? "Reference" : "Payment link"}
+          </dt>
+          <dd className="font-semibold break-all text-ink">
+            {paid
+              ? payment.reference || "—"
+              : payment.linkUrl
+                ? (
+                    <a
+                      href={payment.linkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent-600 hover:underline"
+                    >
+                      {payment.linkUrl}
+                    </a>
+                  )
+                : "—"}
+          </dd>
+        </div>
+      </dl>
+    </Card>
   );
 }

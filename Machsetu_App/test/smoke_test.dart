@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:machsetu_app/core/routes/app_routes.dart';
+import 'package:machsetu_app/features/auth/login_screen.dart';
+import 'package:machsetu_app/features/sell/listing_payment_screen.dart';
 import 'package:machsetu_app/core/services/catalogue_service.dart';
 import 'package:machsetu_app/core/services/session_store.dart';
 import 'package:machsetu_app/core/services/settings_service.dart';
@@ -48,6 +50,8 @@ void main() {
   // Phone-sized viewport so overflow assertions reflect a real handset.
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    // Every test starts as a guest; the ones that need an account sign in.
+    SessionStore.instance.signedIn.value = false;
     // Listing photos are network images; without this the harness answers
     // every request with a 400 and the screen throws while loading.
     HttpOverrides.global = TestImageHttpOverrides();
@@ -270,13 +274,14 @@ void main() {
       ..add(arm);
 
     // Fees are percentages of the goods value, set on the admin Settings
-    // page; offline the app falls back to 0.5 / 1.5 / 18 percent.
+    // page; offline the app falls back to 0.5% freight and 18% GST. There
+    // is no brokerage — the marketplace earns a listing fee instead.
     final rates = SettingsService.instance.commercials;
 
     expect(cart.count, 3);
     expect(Rupees.format(cart.subtotal), '₹1,29,895.00');
     expect(cart.shipping, closeTo(129895 * rates.shippingRate / 100, 0.001));
-    expect(cart.brokerage, closeTo(129895 * rates.brokerageRate / 100, 0.001));
+    expect(cart.freight, cart.shipping);
     expect(
       cart.gst,
       closeTo((cart.subtotal + cart.freight) * rates.gstRate / 100, 0.001),
@@ -376,8 +381,8 @@ void main() {
     expect(find.text('Secure Checkout'), findsOneWidget);
     expect(find.text('Customer Details'), findsOneWidget);
 
-    // Freight is shipping + brokerage, so the total matches the cart page.
-    expect(cart.freight, closeTo(cart.shipping + cart.brokerage, 0.001));
+    // Freight is the cart's shipping line, so the total matches the cart page.
+    expect(cart.freight, closeTo(cart.shipping, 0.001));
     expect(cart.freight, greaterThan(0));
 
     final page = find.byType(Scrollable).first;
@@ -518,6 +523,7 @@ void main() {
   testWidgets('orders page splits active inquiries from history', (
     tester,
   ) async {
+    signInForTest();
     OrderStore.instance
       ..clear()
       ..seedDemoOrders();
@@ -555,6 +561,7 @@ void main() {
   });
 
   testWidgets('filtering by status narrows the list', (tester) async {
+    signInForTest();
     OrderStore.instance
       ..clear()
       ..seedDemoOrders();
@@ -581,6 +588,7 @@ void main() {
   });
 
   testWidgets('the bell opens the notification centre', (tester) async {
+    signInForTest();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -602,6 +610,7 @@ void main() {
   });
 
   testWidgets('profile links reach help and terms', (tester) async {
+    signInForTest();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -961,6 +970,7 @@ void main() {
   testWidgets('back from any tab returns to Home instead of exiting', (
     tester,
   ) async {
+    signInForTest();
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -1290,6 +1300,144 @@ void main() {
     expect(Rupees.compact(999), '₹999');
     expect(Rupees.parse('₹1,15,00,000'), 11500000);
   });
+
+  testWidgets('a guest sees a sign-in prompt on Orders, not orders', (
+    tester,
+  ) async {
+    OrderStore.instance
+      ..clear()
+      ..seedDemoOrders();
+    addTearDown(OrderStore.instance.clear);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: const OrdersScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your orders live here'), findsOneWidget);
+    expect(find.text('Login / Register'), findsOneWidget);
+    expect(find.text('ACTIVE INQUIRIES'), findsNothing);
+  });
+
+  testWidgets('seller details stay locked until the buyer signs in', (
+    tester,
+  ) async {
+    final product = ProductCatalog.from(
+      id: 'MS-1016',
+      title: 'Haas VF-2 Test',
+      brand: 'Haas',
+      price: '₹10,00,000',
+      equipmentType: 'VMC Centers',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ProductDetailScreen(product: product),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final page = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Login to view seller details'),
+      280,
+      scrollable: page,
+    );
+    expect(find.text('Seller Details'), findsOneWidget);
+    expect(find.text('Contact the seller directly'), findsOneWidget);
+
+    // Lift the button clear of the Add to Cart / Inquiry bar along the
+    // bottom, so the tap lands on it.
+    await tester.drag(page, const Offset(0, -250));
+    await tester.pumpAndSettle();
+
+    // Tapping it opens Login over the product page, and closing Login comes
+    // straight back to it.
+    await tester.tap(find.text('Login to view seller details'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(ProductDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('buying asks a guest to sign in first', (tester) async {
+    // A tablet-width screen: the test font draws every glyph full-width,
+    // which crowds the summary rows on a phone-sized one.
+    tester.view.physicalSize = const Size(1400, 2800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final machine = DemoMachines.all.first;
+    CartStore.instance.add(ProductCatalog.fromMachine(machine));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: const MainShell(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cart'));
+    await tester.pumpAndSettle();
+
+    final checkout = find.text('Proceed to Checkout');
+    await tester.scrollUntilVisible(
+      checkout,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(checkout);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(CheckoutScreen), findsNothing);
+  });
+
+  testWidgets('a listing with its fee unpaid offers to pay, in test mode', (
+    tester,
+  ) async {
+    signInForTest();
+    final listing =
+        (SellStore.instance
+              ..clear()
+              ..seedDemoListings())
+            .listings
+            .first
+            .withState(ListingState.paymentPending);
+    addTearDown(SellStore.instance.clear);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        home: ListingPaymentScreen(listing: listing),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('LISTING FEE'), findsOneWidget);
+    // No Razorpay keys reached the app, so this is the test payment.
+    expect(find.textContaining('Test payment'), findsOneWidget);
+    expect(find.textContaining('Pay ₹'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Pay later'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Pay later'), findsOneWidget);
+  });
 }
 
 /// Stands in for the gallery/camera picker, which a widget test cannot drive.
@@ -1306,4 +1454,12 @@ class _StubUploads extends UploadService {
   Future<({String url, String name, String size})?>
   pickDocumentAndUpload() async =>
       (url: '/uploads/test-doc.pdf', name: 'test-doc.pdf', size: '12 KB');
+}
+
+/// Signs a test account in, for screens that only show to a signed-in user
+/// (Orders, Profile, notifications). Browsing needs no account.
+void signInForTest() {
+  SharedPreferences.setMockInitialValues({'machsetu.token': 'test-token'});
+  SessionStore.instance.signedIn.value = true;
+  addTearDown(() => SessionStore.instance.signedIn.value = false);
 }

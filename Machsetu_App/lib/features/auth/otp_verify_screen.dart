@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/routes/app_routes.dart';
+import '../../core/services/auth_gate.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/otp_input.dart';
@@ -118,9 +119,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
             content: Text('Mobile number verified. Welcome to MachSetu!'),
           ),
         );
-        Navigator.of(
-          context,
-        ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+        AuthGate.finish(context);
       case OtpPurpose.resetPassword:
         Navigator.of(context).pushReplacementNamed(
           AppRoutes.resetPassword,

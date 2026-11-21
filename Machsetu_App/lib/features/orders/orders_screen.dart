@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/services/session_store.dart';
 import '../../core/services/shell_tabs.dart';
 import '../../core/widgets/app_image.dart';
+import '../../core/widgets/guest_prompt.dart';
 import '../../core/widgets/machsetu_app_bar.dart';
 import 'data/order.dart';
 import '../../core/services/catalogue_service.dart';
@@ -97,6 +99,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   void initState() {
     super.initState();
+    SessionStore.instance.signedIn.addListener(_onSessionChanged);
     OrderStore.instance.loadMine(force: true);
     // Keeps the pipeline in step with the sourcing desk while the tab is open.
     _poll = Timer.periodic(
@@ -107,8 +110,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   void dispose() {
+    SessionStore.instance.signedIn.removeListener(_onSessionChanged);
     _poll?.cancel();
     super.dispose();
+  }
+
+  /// Signing in elsewhere fills this tab; signing out empties it.
+  void _onSessionChanged() {
+    if (SessionStore.instance.signedIn.value) {
+      OrderStore.instance.loadMine(force: true);
+    }
+    if (mounted) setState(() {});
   }
 
   /// Puts a delivered order's machine back in the cart and shows the cart, so
@@ -132,107 +144,125 @@ class _OrdersScreenState extends State<OrdersScreen> {
         onAvatarTap: () => ShellTabs.go(ShellTabs.profile),
         showAvatar: true,
       ),
-      body: ListenableBuilder(
-        listenable: OrderStore.instance,
-        builder: (context, _) {
-          final store = OrderStore.instance;
-          final active = _apply(store.active);
-          final history = _apply(store.history);
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-            children: [
-              const Text(
-                'Orders & Inquiries',
-                style: TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
+      body: !SessionStore.instance.signedIn.value
+          ? ListView(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+              children: const [
+                GuestPrompt(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'Your orders live here',
+                  message:
+                      'Sign in to buy machines and follow every order from '
+                      'inquiry to delivery.',
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Manage your industrial equipment procurement pipeline.',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  _FilterButton(
-                    label: _filter?.label ?? 'Filter by Status',
-                    active: _filter != null,
-                    onTap: _pickFilter,
-                    onClear: _filter == null
-                        ? null
-                        : () => setState(() => _filter = null),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.navy,
-                        minimumSize: const Size.fromHeight(46),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.machines),
-                      icon: const Icon(Icons.add, size: 19),
-                      label: const Text(
-                        'New Inquiry',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 26),
-              if (active.isEmpty && history.isEmpty)
-                _NoOrders(filtered: _filter != null)
-              else ...[
-                if (active.isNotEmpty) ...[
-                  const _SectionLabel('ACTIVE INQUIRIES', showDot: true),
-                  const SizedBox(height: 14),
-                  for (final order in active) ...[
-                    _OrderCard(
-                      order: order,
-                      onPrimary: () => Navigator.of(
-                        context,
-                      ).pushNamed(AppRoutes.orderTracking, arguments: order),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  const SizedBox(height: 14),
-                ],
-                if (history.isNotEmpty) ...[
-                  const _SectionLabel('ORDER HISTORY'),
-                  const SizedBox(height: 14),
-                  for (final order in history) ...[
-                    _OrderCard(
-                      order: order,
-                      onPrimary: () => order.status == OrderStatus.delivered
-                          ? _reorder(order)
-                          : OrderStore.instance.remove(order),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                ],
               ],
-            ],
-          );
-        },
-      ),
+            )
+          : ListenableBuilder(
+              listenable: OrderStore.instance,
+              builder: (context, _) {
+                final store = OrderStore.instance;
+                final active = _apply(store.active);
+                final history = _apply(store.history);
+
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                  children: [
+                    const Text(
+                      'Orders & Inquiries',
+                      style: TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Manage your industrial equipment procurement pipeline.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        _FilterButton(
+                          label: _filter?.label ?? 'Filter by Status',
+                          active: _filter != null,
+                          onTap: _pickFilter,
+                          onClear: _filter == null
+                              ? null
+                              : () => setState(() => _filter = null),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.navy,
+                              minimumSize: const Size.fromHeight(46),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.machines),
+                            icon: const Icon(Icons.add, size: 19),
+                            label: const Text(
+                              'New Inquiry',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    if (active.isEmpty && history.isEmpty)
+                      _NoOrders(filtered: _filter != null)
+                    else ...[
+                      if (active.isNotEmpty) ...[
+                        const _SectionLabel('ACTIVE INQUIRIES', showDot: true),
+                        const SizedBox(height: 14),
+                        for (final order in active) ...[
+                          _OrderCard(
+                            order: order,
+                            onPrimary: () => Navigator.of(context).pushNamed(
+                              AppRoutes.orderTracking,
+                              arguments: order,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        const SizedBox(height: 14),
+                      ],
+                      if (history.isNotEmpty) ...[
+                        const _SectionLabel('ORDER HISTORY'),
+                        const SizedBox(height: 14),
+                        for (final order in history) ...[
+                          _OrderCard(
+                            order: order,
+                            onPrimary: () =>
+                                order.status == OrderStatus.delivered
+                                ? _reorder(order)
+                                : OrderStore.instance.remove(order),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                      ],
+                    ],
+                  ],
+                );
+              },
+            ),
     );
   }
 }

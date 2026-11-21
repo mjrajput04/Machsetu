@@ -9,7 +9,12 @@ export async function GET(_request: Request, ctx: Ctx) {
   const { id } = await ctx.params;
 
   const col = await products();
-  const found = await col.findOne({ id }, { projection: { _id: 0 } });
+  // Seller contact details are only for signed-in buyers, through
+  // /api/products/[id]/seller.
+  const found = await col.findOne(
+    { id },
+    { projection: { _id: 0, sellerInfo: 0, sellerCode: 0 } },
+  );
   if (!found) return fail("Listing not found", 404);
 
   // ProductDoc is intentionally loose, so $inc needs a nudge to type-check.

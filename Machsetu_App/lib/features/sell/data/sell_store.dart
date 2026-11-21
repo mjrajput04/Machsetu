@@ -6,6 +6,9 @@ import '../../../core/theme/app_colors.dart';
 
 /// Where a seller's machine sits in the listing pipeline.
 enum ListingState {
+  /// Submitted, but the listing fee hasn't been paid yet, so the desk can't
+  /// review it.
+  paymentPending('Payment Pending', Icons.payments_outlined),
   pendingReview('Pending Review', Icons.pending_outlined),
   live('Live', Icons.circle),
   underOffer('Under Offer', Icons.handshake_outlined),
@@ -17,6 +20,7 @@ enum ListingState {
   final IconData icon;
 
   Color get foreground => switch (this) {
+    ListingState.paymentPending => AppColors.danger,
     ListingState.pendingReview => AppColors.accentDark,
     ListingState.live => AppColors.success,
     ListingState.underOffer => AppColors.brandBlue,
@@ -137,6 +141,7 @@ class SellListing {
     this.requiredPhotos = const [],
     this.additionalRemarks = '',
     this.inspection = const InspectionReport(points: []),
+    this.listingFee = 0,
   });
 
   final String reference;
@@ -184,7 +189,62 @@ class SellListing {
   final String additionalRemarks;
   final InspectionReport inspection;
 
+  /// Listing fee owed for this machine, in rupees; 0 when none is due.
+  final int listingFee;
+
   bool get isSold => state == ListingState.sold;
+
+  /// Waiting on the listing fee before the desk will look at it.
+  bool get awaitingPayment => state == ListingState.paymentPending;
+
+  /// The same listing, moved to [next] — e.g. once its fee is paid.
+  SellListing withState(ListingState next) {
+    return SellListing(
+      reference: reference,
+      title: title,
+      brand: brand,
+      model: model,
+      year: year,
+      category: category,
+      condition: condition,
+      price: price,
+      location: location,
+      state: next,
+      submittedOn: submittedOn,
+      subtitle: subtitle,
+      workingHours: workingHours,
+      serialNumber: serialNumber,
+      description: description,
+      images: images,
+      documents: documents,
+      specs: specs,
+      features: features,
+      views: views,
+      activeInquiries: activeInquiries,
+      soldOn: soldOn,
+      icon: icon,
+      seller: seller,
+      machineType: machineType,
+      installationYear: installationYear,
+      countryOfOrigin: countryOfOrigin,
+      controller: controller,
+      numberOfAxis: numberOfAxis,
+      machineCapacity: machineCapacity,
+      powerRequirement: powerRequirement,
+      maxSpindleSpeed: maxSpindleSpeed,
+      weight: weight,
+      workingStatus: workingStatus,
+      maintenanceStatus: maintenanceStatus,
+      lastServiceDate: lastServiceDate,
+      accessoriesIncluded: accessoriesIncluded,
+      commercial: commercial,
+      specifications: specifications,
+      requiredPhotos: requiredPhotos,
+      additionalRemarks: additionalRemarks,
+      inspection: inspection,
+      listingFee: listingFee,
+    );
+  }
 
   /// Section 2 rows that actually carry a value.
   List<(String, String)> get machineDetailRows => _nonEmpty([
@@ -606,6 +666,7 @@ class SellStore extends ChangeNotifier {
   Future<SellListing> submit(MachineDraft draft) async {
     final token = await SessionStore.instance.token();
     var reference = 'SN-${_listings.length + 9827346}A';
+    var fee = 0;
 
     if (token != null) {
       final result = await ApiClient.instance.post(
@@ -613,9 +674,19 @@ class SellStore extends ChangeNotifier {
         token: token,
         body: _draftToJson(draft),
       );
-      if (result.ok) {
-        final sent = result.data['reference'];
-        if (sent is String && sent.isNotEmpty) reference = sent;
+      // A listing that never reached the desk can't be paid for, so the
+      // seller stays on the wizard with their work intact.
+      if (!result.ok) {
+        throw SellSubmitException(
+          result.message ?? 'Could not submit your machine. Please try again.',
+        );
+      }
+      final sent = result.data['reference'];
+      if (sent is String && sent.isNotEmpty) reference = sent;
+      final payment = result.data['payment'];
+      if (payment is Map<String, dynamic> && payment['required'] == true) {
+        final amount = payment['amount'];
+        fee = amount is num ? amount.round() : 0;
       }
     }
 
@@ -630,7 +701,8 @@ class SellStore extends ChangeNotifier {
       condition: draft.condition,
       price: draft.displayPrice,
       location: draft.location.isEmpty ? 'Not specified' : draft.location,
-      state: ListingState.pendingReview,
+      state: fee > 0 ? ListingState.paymentPending : ListingState.pendingReview,
+      listingFee: fee,
       submittedOn: 'Just now',
       workingHours: draft.workingHours,
       serialNumber: draft.serialNumber,
@@ -667,6 +739,17 @@ class SellStore extends ChangeNotifier {
   void clear() {
     _listings.clear();
     notifyListeners();
+  }
+
+  /// Swaps in the paid version of a listing once its fee is settled.
+  SellListing markPaid(SellListing listing) {
+    final paid = listing.withState(ListingState.pendingReview);
+    final i = _listings.indexWhere((l) => l.reference == listing.reference);
+    if (i >= 0) {
+      _listings[i] = paid;
+      notifyListeners();
+    }
+    return paid;
   }
 
   /// Sample inventory so My Listings has content before the API exists.
@@ -960,6 +1043,7 @@ Map<String, dynamic> _draftToJson(MachineDraft draft) => {
 
 /// Where the desk has taken a submission, in the app's own vocabulary.
 ListingState _stateFrom(String value) => switch (value) {
+  'Payment Pending' => ListingState.paymentPending,
   'Live' => ListingState.live,
   'Under Offer' => ListingState.underOffer,
   'Sold' => ListingState.sold,
@@ -1074,5 +1158,24 @@ SellListing _listingFromJson(Map<String, dynamic> json) {
     ),
     requiredPhotos: _strings(json['requiredPhotos']),
     additionalRemarks: _text(json['additionalRemarks']),
+    listingFee: _fee(json['payment']),
   );
+}
+
+/// The fee still owed on a submission, from its `payment` record.
+int _fee(dynamic payment) {
+  if (payment is! Map<String, dynamic>) return 0;
+  if (payment['status'] != 'Pending') return 0;
+  final amount = payment['amount'];
+  return amount is num ? amount.round() : 0;
+}
+
+/// The wizard's submission didn't reach the sourcing desk.
+class SellSubmitException implements Exception {
+  const SellSubmitException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }

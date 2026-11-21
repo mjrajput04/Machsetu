@@ -155,12 +155,31 @@ export interface SettingsDoc {
   categories: { name: string; visible: boolean }[];
   /** Shown in order, one after another, on the app's home screen. */
   heroSlides: HeroSlide[];
-  /** Every commercial is a percentage of the order value. */
+  /**
+   * Percentages applied to a buyer's order. The marketplace no longer takes
+   * brokerage or a platform commission — it earns the listing fee instead —
+   * so those two stay at 0 and are kept only for older documents.
+   */
   commercials: {
     gstRate: number;
     brokerageRate: number;
     shippingRate: number;
     platformCommission: number;
+  };
+  /** What a seller pays, per machine, before the desk reviews it. */
+  listingFee: {
+    enabled: boolean;
+    /** Whole rupees. */
+    amount: number;
+  };
+  /**
+   * Razorpay API keys. With both set, listing fees are collected through
+   * Razorpay; without them the app shows a test payment that always succeeds.
+   * The secret never leaves the server.
+   */
+  razorpay: {
+    keyId: string;
+    keySecret: string;
   };
   listingRules: {
     requireInspection: boolean;
@@ -320,10 +339,12 @@ export const DEFAULT_SETTINGS: Omit<SettingsDoc, "_id" | "updatedAt"> = {
   ],
   commercials: {
     gstRate: 18,
-    brokerageRate: 1.5,
+    brokerageRate: 0,
     shippingRate: 0.5,
-    platformCommission: 2.5,
+    platformCommission: 0,
   },
+  listingFee: { enabled: true, amount: 999 },
+  razorpay: { keyId: "", keySecret: "" },
   listingRules: {
     requireInspection: true,
     requireOwnershipProof: true,
@@ -438,6 +459,8 @@ export async function marketplaceSettings(): Promise<SettingsDoc> {
       missing.categories = DEFAULT_SETTINGS.categories;
     }
     if (!found.commercials) missing.commercials = DEFAULT_SETTINGS.commercials;
+    if (!found.listingFee) missing.listingFee = DEFAULT_SETTINGS.listingFee;
+    if (!found.razorpay) missing.razorpay = DEFAULT_SETTINGS.razorpay;
     if (!found.listingRules) {
       missing.listingRules = DEFAULT_SETTINGS.listingRules;
     }

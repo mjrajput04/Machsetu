@@ -140,6 +140,7 @@ export interface Product {
 }
 
 export type RequestStatus =
+  | "Payment Pending"
   | "Awaiting Review"
   | "Inspection Scheduled"
   | "Approved"
@@ -176,6 +177,19 @@ export interface SellRequest {
   specs: MachineSpecs;
   commercial: CommercialInfo;
   inspection: InspectionReport | null;
+  /** The listing fee. Absent on submissions from before fees existed. */
+  payment?: ListingPayment;
+}
+
+/** What a seller paid to list one machine. */
+export interface ListingPayment {
+  status: "Pending" | "Paid" | "Not required";
+  amount: number;
+  mode: "test" | "razorpay" | null;
+  method?: "test" | "razorpay" | "manual";
+  reference?: string;
+  linkUrl?: string;
+  paidAt?: string;
 }
 
 export type UserRole = "Buyer" | "Seller" | "Both" | "Broker";

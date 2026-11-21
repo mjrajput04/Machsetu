@@ -1,5 +1,6 @@
-import { ensureIndexes, nextId, sellRequests, users } from "@/server/db";
+import { ensureIndexes, marketplaceSettings, nextId, sellRequests, users } from "@/server/db";
 import { fail, ok, readToken } from "@/server/auth";
+import { newListingPayment } from "@/server/payments";
 
 const text = (value: unknown) => String(value ?? "").trim();
 
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
   const id = await nextId("requests", "REQ-", 5500);
   const categories = list(body.categories);
 
+  // The listing fee is fixed now, so a later price change in Settings never
+  // alters what an existing submission owes.
+  const payment = newListingPayment(await marketplaceSettings());
+
   const doc = {
     id,
     userCode: seller.code,
@@ -52,7 +57,9 @@ export async function POST(request: Request) {
     hours: text(body.workingHours),
     city: text(body.city) || text(body.location),
     seller: text(body.companyName) || seller.company || seller.name,
-    status: "Awaiting Review",
+    // The desk only sees it once the listing fee is in.
+    status: payment.status === "Pending" ? "Payment Pending" : "Awaiting Review",
+    payment,
     submittedOn: now.toISOString().slice(0, 10),
     note: "",
     description: text(body.description),
@@ -127,5 +134,16 @@ export async function POST(request: Request) {
     { $inc: { listings: 1 }, $set: { updatedAt: now } },
   );
 
-  return ok({ reference: id, request: { ...doc, _id: undefined } }, 201);
+  return ok(
+    {
+      reference: id,
+      payment: {
+        required: payment.status === "Pending",
+        amount: payment.amount,
+        mode: payment.mode,
+      },
+      request: { ...doc, _id: undefined },
+    },
+    201,
+  );
 }

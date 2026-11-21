@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/routes/app_routes.dart';
 import '../../core/services/api_client.dart';
+import '../../core/services/auth_gate.dart';
 import '../../core/services/shell_tabs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_image.dart';
@@ -11,6 +12,7 @@ import '../home/data/machines.dart';
 import '../profile/new_inquiry_screen.dart';
 import 'data/product.dart';
 import 'widgets/product_hero.dart';
+import 'widgets/seller_contact.dart';
 import 'data/saved_store.dart';
 import '../../core/utils/launchers.dart';
 import '../../core/services/catalogue_service.dart';
@@ -197,6 +199,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                     onDownload: _openDocument,
                   ),
                   const SizedBox(height: 32),
+                  SellerContactSection(
+                    productId: product.id,
+                    productTitle: product.title,
+                  ),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
@@ -220,9 +227,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       ),
       bottomNavigationBar: _ActionBar(
         onAddToCart: _addToCart,
-        onInquiry: () => Navigator.of(context).pushNamed(
-          AppRoutes.newInquiry,
-          arguments: InquiryArgs.fromProduct(widget.product),
+        onInquiry: () => AuthGate.run(
+          context,
+          () => Navigator.of(context).pushNamed(
+            AppRoutes.newInquiry,
+            arguments: InquiryArgs.fromProduct(widget.product),
+          ),
         ),
       ),
     );
@@ -777,7 +787,7 @@ class _SimilarMachines extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const _SectionHeading('Similar Machines'),
+              const Flexible(child: _SectionHeading('Similar Machines')),
               GestureDetector(
                 onTap: onViewAll,
                 child: const Text(
