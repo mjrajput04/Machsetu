@@ -228,7 +228,7 @@ class ProductCatalog {
           ),
         const ProductDocument(
           title: 'Technical Audit Report',
-          meta: 'PDF • 3.2 MB • MachSetu verified',
+          meta: 'PDF • 3.2 MB • Machine Setu verified',
           color: Color(0xFF2563EB),
           icon: Icons.verified_outlined,
         ),

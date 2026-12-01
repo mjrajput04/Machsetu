@@ -68,7 +68,7 @@ class CartScreen extends StatelessWidget {
                   onConnect: () => Launchers.whatsapp(
                     context,
                     SettingsService.instance.support.phone,
-                    message: 'Hello MachSetu, I need help with my cart.',
+                    message: 'Hello Machine Setu, I need help with my cart.',
                   ),
                 ),
               ],
@@ -810,7 +810,7 @@ class _EmptyCart extends StatelessWidget {
 /// mean a button that fails on half the devices.
 Future<void> _exportQuote(BuildContext context, CartStore cart) async {
   final lines = <String>[
-    'MachSetu - Quote request',
+    'Machine Setu - Quote request',
     '',
     for (final item in cart.items)
       '- ${item.product.title} x${item.quantity}  ${item.product.price}',

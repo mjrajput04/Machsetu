@@ -258,7 +258,7 @@ class _ListingPaymentScreenState extends State<ListingPaymentScreen>
           ),
           const SizedBox(height: 16),
           for (final (icon, text) in [
-            (Icons.verified_outlined, 'Reviewed by the MachSetu desk'),
+            (Icons.verified_outlined, 'Reviewed by the Machine Setu desk'),
             (
               Icons.contact_phone_outlined,
               'Buyers contact you directly once it is live',
@@ -302,7 +302,7 @@ class _ListingPaymentScreenState extends State<ListingPaymentScreen>
                   Expanded(
                     child: Text(
                       'Test payment — no money will be charged. Online '
-                      'payments start once MachSetu connects Razorpay.',
+                      'payments start once Machine Setu connects Razorpay.',
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.45,

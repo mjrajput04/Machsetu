@@ -143,7 +143,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             children: [
               const Text(
                 'Your number is verified. Choose a new password to secure '
-                'your MachSetu account.',
+                'your Machine Setu account.',
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.5,

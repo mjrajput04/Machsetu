@@ -131,7 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           const GuestPrompt(
             icon: Icons.person_outline,
-            title: 'Welcome to MachSetu',
+            title: 'Welcome to Machine Setu',
             message:
                 'Sign in to sell a machine, buy, contact sellers and track '
                 'your orders. Browsing is open to everyone.',
@@ -190,7 +190,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final name = (_user?.name.isNotEmpty ?? false)
         ? _user!.name
-        : 'MachSetu User';
+        : 'Machine Setu User';
     final initials = (_user?.initials.isNotEmpty ?? false)
         ? _user!.initials
         : 'MS';

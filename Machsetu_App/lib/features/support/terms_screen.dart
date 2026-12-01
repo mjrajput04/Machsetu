@@ -38,9 +38,9 @@ class _TermsScreenState extends State<TermsScreen> {
     (
       '1. Scope of the Marketplace',
       [
-        'MachSetu operates a business-to-business marketplace connecting '
+        'Machine Setu operates a business-to-business marketplace connecting '
             'buyers and sellers of CNC, VMC and allied industrial machinery '
-            'in India. MachSetu facilitates discovery, technical verification, '
+            'in India. Machine Setu facilitates discovery, technical verification, '
             'escrow and logistics; it is not the manufacturer or owner of the '
             'machines listed.',
         'Accounts are issued to registered business entities. You confirm you '
@@ -89,7 +89,7 @@ class _TermsScreenState extends State<TermsScreen> {
         'Risk passes to the buyer on delivery at the nominated site unless '
             'the quote states otherwise. Title passes on full settlement of '
             'the invoice, including all freight and statutory dues.',
-        'Delivery windows are estimates. MachSetu is not liable for delays '
+        'Delivery windows are estimates. Machine Setu is not liable for delays '
             'caused by force majeure, port congestion or regulatory holds.',
       ],
     ),
@@ -116,7 +116,7 @@ class _TermsScreenState extends State<TermsScreen> {
     (
       '8. Liability',
       [
-        'To the extent permitted by law, MachSetu\'s aggregate liability in '
+        'To the extent permitted by law, Machine Setu\'s aggregate liability in '
             'connection with any transaction is limited to the platform fees '
             'received for that transaction. Nothing in these terms limits '
             'liability for fraud or for death or personal injury caused by '

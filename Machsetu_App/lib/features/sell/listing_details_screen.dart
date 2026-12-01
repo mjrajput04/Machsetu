@@ -416,7 +416,7 @@ class ListingDetailsScreen extends StatelessWidget {
                     context,
                     SettingsService.instance.support.phone,
                     message:
-                        'Hello MachSetu, about my listing '
+                        'Hello Machine Setu, about my listing '
                         '${listing.reference} (${listing.title}).',
                   ),
                   icon: const Icon(Icons.support_agent_outlined, size: 18),
@@ -778,6 +778,6 @@ Future<void> _requestEdit(BuildContext context) async {
   await Launchers.whatsapp(
     context,
     SettingsService.instance.support.phone,
-    message: 'Hello MachSetu, I would like to change details on my listing.',
+    message: 'Hello Machine Setu, I would like to change details on my listing.',
   );
 }

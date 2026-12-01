@@ -949,7 +949,7 @@ class SellStore extends ChangeNotifier {
         soldOn: '12 Oct 2026',
         workingHours: '15,400',
         serialNumber: 'SN-5510983C',
-        description: 'Sold to a verified buyer through MachSetu escrow.',
+        description: 'Sold to a verified buyer through Machine Setu escrow.',
         images: const ['$_photos/doosan_lynx.jpg'],
         views: 318,
         specs: const [('Chuck Size', '10"'), ('Max Turning Length', '640 mm')],

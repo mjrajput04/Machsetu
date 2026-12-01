@@ -127,7 +127,7 @@ class _SellerContactSectionState extends State<SellerContactSection> {
 
   String get _greeting =>
       'Hi, I saw your ${widget.productTitle} (${widget.productId}) on '
-      'MachSetu and I am interested. Is it still available?';
+      'Machine Setu and I am interested. Is it still available?';
 
   @override
   Widget build(BuildContext context) {
@@ -301,7 +301,7 @@ class _SellerContactSectionState extends State<SellerContactSection> {
         if (seller.viaMachSetu) ...[
           const SizedBox(height: 10),
           const Text(
-            'Listed by the MachSetu desk — they will connect you with the owner.',
+            'Listed by the Machine Setu desk — they will connect you with the owner.',
             style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
           ),
         ],

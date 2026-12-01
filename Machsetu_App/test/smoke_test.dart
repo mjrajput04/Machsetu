@@ -623,7 +623,7 @@ void main() {
     expect(find.text('Account Settings'), findsOneWidget);
     // The header shows identity only now — no demo persona, designation,
     // company, member ID or GST badge.
-    expect(find.text('MachSetu User'), findsOneWidget);
+    expect(find.text('Machine Setu User'), findsOneWidget);
     expect(find.text('Senior Procurement Director'), findsNothing);
     expect(find.text('Aerotech Solutions Inc.'), findsNothing);
     expect(find.textContaining('MS-88291'), findsNothing);

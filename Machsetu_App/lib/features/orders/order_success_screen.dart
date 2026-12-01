@@ -237,7 +237,7 @@ class _ThankYouCard extends StatelessWidget {
           children: const [
             TextSpan(
               text:
-                  'Thank you for choosing MachSetu. Your request has been '
+                  'Thank you for choosing Machine Setu. Your request has been '
                   'queued for fulfillment. A specialized industrial broker '
                   'will review your technical requirements and contact you '
                   'within ',

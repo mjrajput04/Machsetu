@@ -1546,9 +1546,9 @@ class _SellMachineScreenState extends State<SellMachineScreen> {
                       'I hereby declare that the above information is true and '
                       'correct to the best of my knowledge. I am the '
                       'authorized seller/owner of the machine and have the '
-                      'full right to sell it. MachSetu is not responsible for '
+                      'full right to sell it. Machine Setu is not responsible for '
                       'any misrepresentation. I agree to the Terms & '
-                      'Conditions of MachSetu.',
+                      'Conditions of Machine Setu.',
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.55,

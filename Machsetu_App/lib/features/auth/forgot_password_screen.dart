@@ -79,7 +79,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Enter the mobile number linked to your MachSetu account. '
+                'Enter the mobile number linked to your Machine Setu account. '
                 'We will send a 6-digit verification code to reset your '
                 'password.',
                 style: TextStyle(

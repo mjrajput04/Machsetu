@@ -253,7 +253,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   const SizedBox(height: 22),
                   const Text(
-                    '© 2026 MachSetu Marketplace. All Rights Reserved.\n'
+                    '© 2026 Machine Setu Marketplace. All Rights Reserved.\n'
                     'ISO 27001 Certified.',
                     textAlign: TextAlign.center,
                     style: TextStyle(

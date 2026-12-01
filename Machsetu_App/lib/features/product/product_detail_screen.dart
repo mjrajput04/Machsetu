@@ -98,7 +98,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       if (product.price.isNotEmpty) 'Price: ${product.price}',
       if (product.equipmentType.isNotEmpty) 'Type: ${product.equipmentType}',
       'Ref: ${product.id}',
-      'Seen on MachSetu',
+      'Seen on Machine Setu',
     ].join(' | ');
     await Launchers.copy(
       context,

@@ -116,7 +116,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
       case OtpPurpose.registration:
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Mobile number verified. Welcome to MachSetu!'),
+            content: Text('Mobile number verified. Welcome to Machine Setu!'),
           ),
         );
         AuthGate.finish(context);

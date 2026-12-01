@@ -53,7 +53,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     ),
     (
       'Who arranges transport and installation?',
-      'MachSetu assigns a logistics partner based on the machine footprint '
+      'Machine Setu assigns a logistics partner based on the machine footprint '
           'and your site access. Rigging, insurance and commissioning can be '
           'bundled into the quote — ask your broker.',
     ),
@@ -114,7 +114,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   onTap: () => Launchers.whatsapp(
                     context,
                     _settings.support.phone,
-                    message: 'Hello MachSetu, I need help with ',
+                    message: 'Hello Machine Setu, I need help with ',
                   ),
                 ),
               ),
@@ -136,7 +136,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   onTap: () => Launchers.email(
                     context,
                     _settings.support.email,
-                    subject: 'MachSetu support request',
+                    subject: 'Machine Setu support request',
                   ),
                 ),
               ),

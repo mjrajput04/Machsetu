@@ -29,7 +29,7 @@ void main() {
     // Halfway through, the wordmark letters have started landing.
     await tester.pump(const Duration(milliseconds: 1800));
     expect(find.text('M'), findsOneWidget);
-    expect(find.text('MACHSETU'), findsNothing);
+    expect(find.text('MACHINE SETU'), findsNothing);
 
     // The splash loops ambient animations forever, so step the clock by hand
     // rather than pumpAndSettle-ing while it is still on screen.

@@ -23,7 +23,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  static const String _wordmark = 'MACHSETU';
+  static const String _wordmark = 'MACHINE SETU';
 
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -258,7 +258,12 @@ class _SplashScreenState extends State<SplashScreen>
           ),
         ),
         const SizedBox(height: 28),
-        _animatedWordmark(),
+        // MACHINE SETU is wide at this size; shrink it rather than overflow
+        // on narrow phones.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: FittedBox(fit: BoxFit.scaleDown, child: _animatedWordmark()),
+        ),
         const SizedBox(height: 16),
         FadeTransition(
           opacity: _tagline,
@@ -304,7 +309,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  /// MACHSETU, one letter at a time, under a brushed-metal sweep.
+  /// MACHINE SETU, one letter at a time, under a brushed-metal sweep.
   Widget _animatedWordmark() {
     return ShaderMask(
       shaderCallback: (bounds) => AppColors.steelGradient.createShader(bounds),

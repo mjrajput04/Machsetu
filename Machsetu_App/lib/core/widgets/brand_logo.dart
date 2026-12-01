@@ -84,8 +84,8 @@ class BrandTextLogo extends StatelessWidget {
   }
 }
 
-/// "MACHSETU" wordmark in the logo's two-tone treatment: brushed steel for
-/// MACH, royal blue for SETU.
+/// "MACHINE SETU" wordmark in the logo's two-tone treatment: brushed steel
+/// for MACHINE, royal blue for SETU.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({
     super.key,
@@ -123,7 +123,7 @@ class BrandWordmark extends StatelessWidget {
       height: 1.05,
     );
 
-    final mach = Text('MACH', style: style.copyWith(color: machColor));
+    final mach = Text('MACHINE ', style: style.copyWith(color: machColor));
 
     return FittedBox(
       // Shrinks rather than overflowing in tight app-bar title slots.

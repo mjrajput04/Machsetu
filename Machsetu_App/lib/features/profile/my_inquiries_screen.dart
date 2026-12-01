@@ -125,7 +125,7 @@ class _MyInquiriesScreenState extends State<MyInquiriesScreen> {
                       context,
                       SettingsService.instance.support.phone,
                       message:
-                          'Hello MachSetu, following up on '
+                          'Hello Machine Setu, following up on '
                           '${inquiry.reference} (${inquiry.machine}).',
                     );
                   },

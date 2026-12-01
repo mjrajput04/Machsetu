@@ -194,7 +194,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const Expanded(
                             child: Text(
                               'I agree to the Terms of Trade and Privacy '
-                              'Policy of MachSetu.',
+                              'Policy of Machine Setu.',
                               style: TextStyle(
                                 fontSize: 13,
                                 height: 1.4,
